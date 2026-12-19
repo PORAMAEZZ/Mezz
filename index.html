@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEZZ</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:420px;margin:40px auto;padding:0 16px}
+  input,button{display:block;width:100%;padding:10px;margin:8px 0;font-size:16px;box-sizing:border-box}
+  button{cursor:pointer}
+  #msg{color:#b00020}
+</style>
+</head>
+<body>
+<h1>MEZZ</h1>
+
+<div id="auth">
+  <input id="fullName" placeholder="ชื่อ-นามสกุล">
+  <input id="studentCode" placeholder="รหัสนักเรียน (ถ้าเป็นนักเรียนเดิม)">
+  <input id="email" type="email" placeholder="อีเมล">
+  <input id="password" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)">
+  <button id="signup">สมัครสมาชิก</button>
+  <button id="login">เข้าสู่ระบบ</button>
+</div>
+
+<div id="home" hidden>
+  <h2 id="welcome"></h2>
+  <p id="info"></p>
+  <button id="logout">ออกจากระบบ</button>
+</div>
+
+<p id="msg"></p>
+
+<script>
+const SUPABASE_URL = "https://nlamxpitjlvhuspolghd.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qIe_7fGQLTZGm9njjdUmJg_V_p8bm52";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t || "";
+
+async function render() {
+  const { data: { session } } = await sb.auth.getSession();
+  $("auth").hidden = !!session;
+  $("home").hidden = !session;
+  if (!session) return;
+  const { data } = await sb.from("profiles")
+    .select("full_name, student_code, learner_no")
+    .eq("id", session.user.id).single();
+  $("welcome").textContent = "สวัสดี " + (data?.full_name || session.user.email);
+  $("info").textContent = "รหัสผู้เรียน: MZ" + String(data?.learner_no ?? "").padStart(5, "0") +
+    (data?.student_code ? " | รหัสนักเรียน: " + data.student_code : "");
+}
+
+$("signup").onclick = async () => {
+  say("");
+  const { error } = await sb.auth.signUp({
+    email: $("email").value.trim(),
+    password: $("password").value,
+    options: { data: {
+      full_name: $("fullName").value.trim(),
+      student_code: $("studentCode").value.trim()
+    } }
+  });
+  if (error) return say(error.message);
+  render();
+};
+
+$("login").onclick = async () => {
+  say("");
+  const { error } = await sb.auth.signInWithPassword({
+    email: $("email").value.trim(),
+    password: $("password").value
+  });
+  if (error) return say(error.message);
+  render();
+};
+
+$("logout").onclick = async () => { await sb.auth.signOut(); render(); };
+
+render();
+</script>
+</body>
+</html>
