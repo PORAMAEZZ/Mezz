@@ -349,7 +349,10 @@ function startTracking() {
   stopTracking();
   timer = setInterval(async () => {
     if (!player || !cur || typeof player.getPlayerState !== "function") return;
-    if (player.getPlayerState() === 1 && document.visibilityState === "visible") pending++;
+    if (typeof player.getPlaybackRate === "function" && player.getPlaybackRate() !== 1) {
+      player.setPlaybackRate(1);
+      say("คอร์สนี้ล็อกความเร็วที่ 1x เพื่อให้นับชั่วโมงเรียนได้ถูกต้อง");
+    } else if (player.getPlayerState() === 1 && document.visibilityState === "visible") pending++;
     if (pending >= 15) await flush();
   }, 1000);
 }
